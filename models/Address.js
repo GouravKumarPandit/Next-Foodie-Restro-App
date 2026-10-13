@@ -6,6 +6,12 @@ const addressSchema = new mongoose.Schema({
         ref: "User",
         required: true
     },
+    label: {
+        type: String,
+        enum: ["Home", "Office", "Parents", "Others"],
+        default: "Others",
+        trim: true,
+    },
     city: {
         type: String,
         required: true,
@@ -45,6 +51,10 @@ const addressSchema = new mongoose.Schema({
         type: String,
         trim: true,
         maxlength: 50
+    },
+    isDefault: {
+        type: Boolean,
+        default: false
     }
 }, { timestamps: true });
 

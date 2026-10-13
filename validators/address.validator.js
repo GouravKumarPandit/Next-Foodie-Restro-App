@@ -11,7 +11,15 @@ const requiredString = (label) =>
         .trim()
         .min(1, { error: `${label} is required`, abort: true });
 
-const authAddressSchema = z.object({
+const addressSchema = z.object({
+    label: z
+        .enum(["Home", "Office", "Parents", "Others"], {
+            error: "Label must be Home, Office, Parents, or Others",
+        })
+        .optional(),
+
+    isDefault: z.boolean().optional(),
+
     city: requiredString("City")
         .min(2, "City must be at least 2 characters")
         .max(15, "City cannot exceed 15 characters"),
@@ -46,4 +54,4 @@ const authAddressSchema = z.object({
         .optional(),
 });
 
-export { authAddressSchema };
+export { addressSchema };

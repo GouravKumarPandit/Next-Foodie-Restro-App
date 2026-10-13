@@ -55,6 +55,7 @@ export const CreateUser = async (validatedData) => {
 
     try {
         const userAddress = await UserAddress.create({
+            label: "Home",
             user_id: newUser._id,
             city: validatedData.city,
             state: validatedData.state,
@@ -62,6 +63,7 @@ export const CreateUser = async (validatedData) => {
             pincode: validatedData.pincode,
             address: validatedData.address,
             landmark: validatedData.landmark || "",
+            isDefault: true,
         });
 
         await createSession({

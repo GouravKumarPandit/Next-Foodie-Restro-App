@@ -458,7 +458,7 @@ export default function CartPage() {
                                     }
                                     onClick={() => {
                                         if(user) router.push("/checkout")
-                                        router.push("/login")
+                                        else router.push("/login")
                                     }}
                                 />
 

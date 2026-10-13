@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { authAddressSchema } from "./authAddress.validator";
+import { addressSchema } from "./address.validator";
 
 const requiredString = (label) =>
     z
@@ -34,6 +34,6 @@ const userSchema = z.object({
         .min(10, "Phone must be at least 10 characters")
         .max(15, "Phone cannot exceed 15 characters")
         .regex(/^\d+$/, "Phone must contain only digits"),
-}).extend(authAddressSchema.shape);
+}).extend(addressSchema.shape);
 
 export { userSchema };

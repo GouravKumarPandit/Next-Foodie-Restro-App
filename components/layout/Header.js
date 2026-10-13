@@ -22,14 +22,17 @@ const publicMenuItems = [
     {
         href: "/",
         label: "Home",
+        login: false
     },
     {
         href: "/menu",
         label: "Menu",
+        login: false
     },
     {
         href: "/orders",
         label: "My Orders",
+        login: true
     },
 ];
 
@@ -104,6 +107,20 @@ export default function Header() {
 
                 <nav className="hidden items-center gap-9 lg:flex">
                     {publicMenuItems.map((item, index) => (
+                        item.login ? 
+                            user &&
+                            <Link
+                                key={index}
+                                href={item.href}
+                                className={`${
+                                    pathname == item.href
+                                        ? "font-semibold text-[#ff6900]"
+                                        : "font-medium text-[#344054]"
+                                } transition hover:text-[#ff6900]`}
+                            >
+                                {item.label}
+                            </Link>
+                        : 
                         <Link
                             key={index}
                             href={item.href}

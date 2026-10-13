@@ -186,7 +186,7 @@ function Signup() {
                         </div>
 
                         <div className="mt-6 grid grid-cols-1 gap-5">
-                            <FormSection title="Delivery Address">
+                            <FormSection title="Home Address">
                                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                                     <Select
                                         label="Country"
