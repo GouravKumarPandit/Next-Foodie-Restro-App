@@ -18,15 +18,24 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import CancelButton from "@/components/ui/CancelButton";
+import RadioGroup from "../../../components/ui/RadioGroup";
 
 const addressOptions = [
     {
-        key: "home",
-        value: "Home",
+        label: "Home",
+        value: "home",
     },
     {
-        key: "work",
-        value: "Work",
+        label: "Office",
+        value: "office",
+    },
+    {
+        label: "Parents",
+        value: "parents",
+    },
+    {
+        label: "Others",
+        value: "others",
     },
 ];
 
@@ -139,15 +148,6 @@ export default function CheckoutPage() {
                             </div>
 
                             <div className="space-y-5 p-5">
-                                {/* Saved Address */}
-                                <div>
-                                    <Select
-                                        label="Select Saved Address"
-                                        options={addressOptions}
-                                        placeholder="Choose an address"
-                                    />
-                                </div>
-
                                 {/* Name */}
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <Input
@@ -170,6 +170,19 @@ export default function CheckoutPage() {
                                     placeholder="Enter phone number"
                                 />
 
+                                {/* Saved Address */}
+                                <div>
+                                    <RadioGroup 
+                                        label="Select Address Type"
+                                        // description="Select whether this food is vegetarian"
+                                        name="addressType"
+                                        // value={formData.isVeg}
+                                        // onChange={onChange}
+                                        // errorMessage={error.isVeg}
+                                        options={addressOptions}
+                                    />
+                                </div>
+
                                 {/* Address */}
                                 <Input
                                     label="Address"
@@ -180,32 +193,39 @@ export default function CheckoutPage() {
                                 {/* City / State */}
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <Input
-                                        label="City"
+                                        label="Country"
                                         type="text"
-                                        placeholder="Enter city"
+                                        placeholder="Enter Country"
+                                        value="India"
+                                        readonly
+                                        disabled
                                     />
 
                                     <Input
                                         label="State"
                                         type="text"
                                         placeholder="Enter state"
+                                        value=""
                                     />
-                                </div>
 
-                                {/* Pincode / Landmark */}
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <Input
+                                        label="City"
+                                        type="text"
+                                        placeholder="Enter city"
+                                        value=""
+                                    />
                                     <Input
                                         label="Pincode"
                                         type="text"
                                         placeholder="Enter pincode"
                                     />
-
-                                    <Input
-                                        label="Landmark"
-                                        type="text"
-                                        placeholder="Optional landmark"
-                                    />
                                 </div>
+
+                                <Input
+                                    label="Landmark"
+                                    type="text"
+                                    placeholder="Optional landmark"
+                                />
                             </div>
                         </div>
 

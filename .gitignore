@@ -36,6 +36,12 @@ yarn-error.log*
 # vercel
 .vercel
 
+# personal planning notes
+Build.Plan.md
+.plan.md
+build-plan.html
+build-plan-progress-*.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
