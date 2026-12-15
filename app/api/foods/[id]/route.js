@@ -5,8 +5,10 @@ import { AppError } from "../../../../lib/errors";
 import { validate } from "../../../../lib/validate";
 import { deleteFood, getFoodById, updateFood } from "../../../../services/food.service";
 import { foodSchema } from "../../../../validators/food.validator";
+import { requireRole } from "../../../../lib/auth";
 
 export const GET = asyncHandler(async (request, { params }) => {
+    // await requireRole("admin", "staff");
     const { id } = await params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -21,6 +23,7 @@ export const GET = asyncHandler(async (request, { params }) => {
 });
 
 export const PUT = asyncHandler(async (request, { params }) => {
+    await requireRole("admin", "staff");
     const { id } = await params; 
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -37,6 +40,7 @@ export const PUT = asyncHandler(async (request, { params }) => {
 });
 
 export const DELETE = asyncHandler(async (request, { params }) => {
+    await requireRole("admin", "staff");
     const { id } = await params; 
     if (!mongoose.Types.ObjectId.isValid(id)) {
         throw new AppError(400, "Invalid food ID!");

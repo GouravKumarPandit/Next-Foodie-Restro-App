@@ -5,8 +5,10 @@ import { asyncHandler } from "../../../../lib/asyncHandler";
 import { apiResponse } from "../../../../lib/apiResponse";
 import { categorySchema } from "../../../../validators/category.validator";
 import { validate } from "../../../../lib/validate";
+import { requireRole } from "../../../../lib/auth";
 
 export const GET = asyncHandler(async (request, { params }) => {
+    await requireRole("admin", "staff");
     const { id } = await params;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -23,6 +25,7 @@ export const GET = asyncHandler(async (request, { params }) => {
 });
 
 export const PUT = asyncHandler(async (request, { params }) => {
+    await requireRole("admin", "staff");
     const { id } = await params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
         throw new AppError(400, "Invalid category ID");
@@ -38,6 +41,7 @@ export const PUT = asyncHandler(async (request, { params }) => {
 });
 
 export const DELETE = asyncHandler(async (request, { params }) => {
+    await requireRole("admin", "staff");
     const { id } = await params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
         throw new AppError(400, "Invalid category ID");

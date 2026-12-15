@@ -1,5 +1,6 @@
 import { apiResponse } from "../../../lib/apiResponse";
 import { asyncHandler } from "../../../lib/asyncHandler";
+import { requireRole } from "../../../lib/auth";
 import { validate } from "../../../lib/validate";
 import { createFood, getFoodsForAdmin, getFoodsForCustomer } from "../../../services/food.service";
 import { foodSchema } from "../../../validators/food.validator";
@@ -29,6 +30,8 @@ export const GET = asyncHandler(async (request) => {
 });
 
 export const POST = asyncHandler(async (request) => {
+    await requireRole("admin", "staff");
+
     const body = await request.json();
 
     const validatedData = validate(foodSchema, body);

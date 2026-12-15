@@ -85,7 +85,7 @@ export const getFoodsForCustomer = async (filters) => {
 
 export const createFood = async (formData) => {
     await connectDB();
-
+    
     const category = await Category.findById(formData.category);
     if(!category) throw new AppError(404, "Category not found");
 

@@ -3,6 +3,7 @@ import { apiResponse } from "../../../lib/apiResponse";
 import { asyncHandler } from "../../../lib/asyncHandler";
 import { categorySchema } from "../../../validators/category.validator";
 import { validate } from "../../../lib/validate";
+import { requireRole } from "../../../lib/auth";
 
 export const GET = asyncHandler(async (request) => {
     const categories = await getCategories();
@@ -11,6 +12,7 @@ export const GET = asyncHandler(async (request) => {
 });
 
 export const POST = asyncHandler(async (request) => {
+    await requireRole("admin", "staff");
     const body = await request.json();
 
     const validatedData = validate(categorySchema, body);
