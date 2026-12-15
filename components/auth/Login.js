@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import Button from "../ui/Button";
 import { toast } from "react-toastify";
 
-function Login() {
+function Login({ redirectTo = "/" }) {
     const { login } = useAuth();
     const router = useRouter();
     const [submitting, setSubmitting] = useState(false);
@@ -63,7 +63,7 @@ function Login() {
             }
 
             toast.success(result.message || "Logged in successfully");
-            router.push("/");
+            router.push(redirectTo);
         } catch (err) {
             console.log("Login Error >> ", err);
             toast.error("Something went wrong. Please try again.");

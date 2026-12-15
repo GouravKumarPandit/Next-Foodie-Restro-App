@@ -43,6 +43,7 @@ build-plan.html
 build-plan-progress-*.json
 prep-plan.html
 prep-plan-progress-*.json
+ProjectNotes.md
 
 # typescript
 *.tsbuildinfo
