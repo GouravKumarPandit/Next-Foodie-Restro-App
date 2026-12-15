@@ -37,7 +37,7 @@ export default function FoodListPage() {
 
     const handleDelete = async () => {
         try {
-            const response = await fetch(`/api/foods/${foodId}`, {
+            const response = await fetch(`/api/admin/foods/${foodId}`, {
                 method: "DELETE"
             });
             const result = await response.json();
@@ -61,7 +61,7 @@ export default function FoodListPage() {
 
     const fetchFoods = async () => {
         try {
-            const response = await fetch("/api/foods");
+            const response = await fetch("/api/admin/foods");
             const result = await response.json();
             if (!response.ok) {
                 toast.error(result.message);

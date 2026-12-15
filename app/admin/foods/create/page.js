@@ -31,7 +31,7 @@ export default function CreateFoodPage() {
 
     const fetchCategories = async () => {
         try {
-            const response = await fetch("/api/categories");
+            const response = await fetch("/api/admin/categories");
             const result = await response.json();
             if (!response.ok) {
                 toast.error(result.message);
@@ -56,7 +56,7 @@ export default function CreateFoodPage() {
         event.preventDefault();
         const payload = buildFoodPayload(formData);
         try {
-            const response = await fetch("/api/foods", {
+            const response = await fetch("/api/admin/foods", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"

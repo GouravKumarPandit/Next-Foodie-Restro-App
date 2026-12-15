@@ -31,7 +31,7 @@ export default function CategoryPage() {
 
     const fetchCategories = async () => {
         try {
-            const response = await fetch("/api/categories");
+            const response = await fetch("/api/admin/categories");
             const result = await response.json();
             if (!response.ok) {
                 toast.error(result.message);
@@ -52,7 +52,7 @@ export default function CategoryPage() {
     const handleDelete = async () => {
         try {
             console.log("Delete");
-            const response = await fetch(`/api/categories/${categoryId}`, {
+            const response = await fetch(`/api/admin/categories/${categoryId}`, {
                 method: "DELETE"
             });
             const result = await response.json();

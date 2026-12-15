@@ -39,7 +39,7 @@ export default function EditCategory() {
         try {
             setLoading(true);
 
-            const response = await fetch(`/api/categories/${id}`);
+            const response = await fetch(`/api/admin/categories/${id}`);
             const result = await response.json();
 
             setFormData(result.data);
@@ -71,7 +71,7 @@ export default function EditCategory() {
         try {
             setCategoryLoading(true);
 
-            const response = await fetch("/api/categories");
+            const response = await fetch("/api/admin/categories");
             const result = await response.json();
 
             if (result.success) {
@@ -107,7 +107,7 @@ export default function EditCategory() {
         event.preventDefault();
 
         try {
-            const response = await fetch(`/api/categories/${id}`, {
+            const response = await fetch(`/api/admin/categories/${id}`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json"

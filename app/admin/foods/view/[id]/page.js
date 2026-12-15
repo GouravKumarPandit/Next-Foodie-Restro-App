@@ -59,7 +59,7 @@ export default function ViewFoodPage() {
 
     const fetchFood = async () => {
         try {
-            const response = await fetch(`/api/foods/${id}`);
+            const response = await fetch(`/api/admin/foods/${id}`);
             const result = await response.json();
 
             if (!response.ok) {

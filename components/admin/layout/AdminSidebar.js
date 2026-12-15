@@ -2,11 +2,32 @@
 
 import { Settings, LogOut } from "lucide-react";
 import SidebarItem from "../AdminSidebarItem";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { menuItems } from "../../../data/menuItems";
+import { useAuth } from "../../../context/AuthContext";
+import { toast } from "react-toastify";
 
 export default function AdminSidebar() {
     const pathname = usePathname();
+    const { logout } = useAuth();
+    const router = useRouter();
+
+    const handleLogout = async () => {
+        try {
+            const result = await logout();
+
+            if (!result.ok) {
+                toast.error(result.message || "Logout failed");
+                return;
+            }
+
+            toast.success(result.message || "Logged out successfully");
+            router.replace("/login")
+        } catch (error) {
+            console.log("Logout Error >> ", error);
+            toast.error("Something went wrong. Please try again.");
+        }
+    }
 
     return (
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-[#eee5dc] bg-white lg:block">
@@ -47,7 +68,14 @@ export default function AdminSidebar() {
                 </p>
                 <div className="mt-4 space-y-1">
                     <SidebarItem icon={<Settings size={19} />} label="Settings" />
-                    <SidebarItem icon={<LogOut size={19} />} label="Logout" />
+                    <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex items-center gap-2 px-4 py-2 text-left font-bold text-red-600 cursor-pointer"
+                    >
+                        <LogOut size={18} />
+                        Logout
+                    </button>
                 </div>
             </nav>
         </aside>

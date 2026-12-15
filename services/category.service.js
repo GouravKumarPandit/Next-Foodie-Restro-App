@@ -2,9 +2,15 @@ import connectDB from "../lib/db"
 import Category from "../models/Category";
 import { AppError } from "../lib/errors";
 
-export const getCategories = async () => {
+export const getPublicCategories = async () => {
     await connectDB();
-    // const categories = await Category.find({ isActive: true }).lean();
+    const categories = await Category.find({ isActive: true }).populate("parentCat", "name").lean();
+
+    return categories;
+}
+
+export const getAdminCategories = async () => {
+    await connectDB();
     const categories = await Category.find().populate("parentCat", "name").lean();
 
     return categories;

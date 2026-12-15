@@ -61,9 +61,11 @@ function Login({ redirectTo = "/" }) {
 
                 return;
             }
-
             toast.success(result.message || "Logged in successfully");
-            router.push(redirectTo);
+
+            if (redirectTo !== "/") router.push(redirectTo)
+            else if(result.data.role === "admin" || result.data.role === "staff") router.push("/admin");
+            else router.push("/");
         } catch (err) {
             console.log("Login Error >> ", err);
             toast.error("Something went wrong. Please try again.");

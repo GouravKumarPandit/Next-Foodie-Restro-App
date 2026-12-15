@@ -126,7 +126,15 @@ export const createFood = async (formData) => {
     return food;
 }
 
-export const getFoodById = async (id) => {
+export const getPublicFoodById = async (id) => {
+    await connectDB();
+
+    const food = await Food.findOne({ _id: id, isActive: true }).populate("category", "name").lean();
+
+    return food; 
+}
+
+export const getAdminFoodById = async (id) => {
     await connectDB();
 
     const food = await Food.findById(id).populate("category", "name").lean();

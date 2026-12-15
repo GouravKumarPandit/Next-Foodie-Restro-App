@@ -48,7 +48,7 @@ export default function CreateCategory() {
         event.preventDefault();
 
         try {
-            const response = await fetch("/api/categories", {
+            const response = await fetch("/api/admin/categories", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -90,7 +90,7 @@ export default function CreateCategory() {
             try {
                 setCategoryLoading(true);
 
-                const response = await fetch("/api/categories");
+                const response = await fetch("/api/admin/categories");
                 const result = await response.json();
 
                 if (result.success) {
