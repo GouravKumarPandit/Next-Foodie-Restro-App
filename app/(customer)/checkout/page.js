@@ -16,7 +16,6 @@ import {
     Plus,
     ImageIcon
 } from "lucide-react";
-import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import CancelButton from "@/components/ui/CancelButton";
@@ -280,8 +279,8 @@ export default function CheckoutPage() {
 
                                                                     <button
                                                                         type="button"
-                                                                        // onClick={onAddAddress}
-                                                                        className="mt-5 inline-flex items-center gap-2 rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600"
+                                                                        onClick={setEditDeliveryAddress}
+                                                                        className="mt-5 cursor-pointer inline-flex items-center gap-2 rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600"
                                                                     >
                                                                         <Plus size={17} /> Add New Address
                                                                     </button>
