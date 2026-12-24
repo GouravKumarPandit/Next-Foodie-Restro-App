@@ -12,7 +12,7 @@ const clearDefaultAddresses = async (userId) => {
     );
 };
 
-const findUserAddress = async (id, userId) => {
+export const findUserAddress = async (id, userId) => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
         throw new AppError(400, "Invalid address ID");
     }

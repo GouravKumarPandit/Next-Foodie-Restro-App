@@ -24,9 +24,17 @@ const addressOptions = [
     },
 ];
 
-function AddressForm({ editAddressData, setEditDeliveryAddress }) {
-    const [formData, setFormData] = useState(editAddressData);
-    const id = formData._id; 
+function AddressForm({ editAddressData, addAddress = false, onSaved, onCancel }) {
+    const { _id: id } = editAddressData; 
+    const [formData, setFormData] = useState(!addAddress ? editAddressData : {
+        label: "",
+        address: "",
+        country: "",
+        state: "",
+        city: "",
+        pincode: "",
+        landmark: "",
+    });
     const [error, setError] = useState({
         label: "",
         address: "",
@@ -94,10 +102,10 @@ function AddressForm({ editAddressData, setEditDeliveryAddress }) {
 
             if (result.success) {
                 toast.success(result.message);
-                setEditDeliveryAddress(false);
+                onSaved(result.data); // parent closes the form and resets add/edit state
             }
         } catch (error) {
-            console.log("Create Food Error >> ", error);
+            console.log("Save Address Error >> ", error);
             toast.error("Something went wrong. Please try again.");
         }
     }
@@ -133,7 +141,7 @@ function AddressForm({ editAddressData, setEditDeliveryAddress }) {
                     type="text"
                     name="address"
                     placeholder="House no., building, street, area"
-                    value={formData?.address ? formData?.address : ""}
+                    value={formData.address ?? ""}
                     errorMessage={error?.address}
                     onChange={handleChange}
                 />
@@ -145,7 +153,7 @@ function AddressForm({ editAddressData, setEditDeliveryAddress }) {
                         type="text"
                         name="country"
                         placeholder="Enter Country"
-                        value={formData?.country ? formData?.country : ""}
+                        value={formData?.country ?? ""}
                         errorMessage={error?.country}
                         readOnly={!!id}
                         disabled={!!id}
@@ -157,7 +165,7 @@ function AddressForm({ editAddressData, setEditDeliveryAddress }) {
                         type="text"
                         name="state"
                         placeholder="Enter state"
-                        value={formData?.state ? formData?.state : ""}
+                        value={formData?.state ?? ""}
                         errorMessage={error?.state}
                         onChange={handleChange}
                     />
@@ -167,7 +175,7 @@ function AddressForm({ editAddressData, setEditDeliveryAddress }) {
                         type="text"
                         name="city"
                         placeholder="Enter city"
-                        value={formData?.city ? formData?.city : ""}
+                        value={formData?.city ?? ""}
                         errorMessage={error?.city}
                         onChange={handleChange}
                     />
@@ -176,7 +184,7 @@ function AddressForm({ editAddressData, setEditDeliveryAddress }) {
                         type="text"
                         name="pincode"
                         placeholder="Enter pincode"
-                        value={formData?.pincode ? formData?.pincode : ""}
+                        value={formData?.pincode ?? ""}
                         errorMessage={error?.pincode}
                         onChange={handleChange}
                     />
@@ -187,7 +195,7 @@ function AddressForm({ editAddressData, setEditDeliveryAddress }) {
                     type="text"
                     name="landmark"
                     placeholder="Optional landmark"
-                    value={formData?.landmark ? formData?.landmark : ""}
+                    value={formData?.landmark ?? ""}
                     errorMessage={error?.landmark}
                     onChange={handleChange}
                 />
@@ -201,7 +209,7 @@ function AddressForm({ editAddressData, setEditDeliveryAddress }) {
                     <Button
                         className="py-3 ms-2 w-3"
                         label="Cancel"
-                        onClick={() => setEditDeliveryAddress(false)}
+                        onClick={onCancel}
                     />
                 </div>
             </form>

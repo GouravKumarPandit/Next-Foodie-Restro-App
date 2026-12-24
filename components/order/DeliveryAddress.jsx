@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 
 function DeliveryAddress({ address, selectedAddress, setSelectedAddress, setEditDeliveryAddress }) {
 
@@ -6,7 +6,7 @@ function DeliveryAddress({ address, selectedAddress, setSelectedAddress, setEdit
         <div
             key={address._id}
             onClick={() => {setSelectedAddress(address._id);}}
-            className={`cursor-pointer rounded-xl border-2 p-4 transition-all duration-200 ${selectedAddress == address._id
+            className={`cursor-pointer rounded-xl border-2 p-4 transition-all duration-200 ${selectedAddress === address._id
                 ? "border-orange-500 bg-orange-50/70"
                 : "border-gray-200 bg-white hover:border-orange-300"
                 }`}
@@ -14,11 +14,11 @@ function DeliveryAddress({ address, selectedAddress, setSelectedAddress, setEdit
             {/* Card Header */}
             <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${selectedAddress == address._id
+                    <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${selectedAddress === address._id
                         ? "border-orange-500"
                         : "border-gray-300"
                         }`}>
-                        {selectedAddress == address._id && (
+                        {selectedAddress === address._id && (
                             <span className="h-2.5 w-2.5 rounded-full bg-orange-500" />
                         )}
                     </span>
@@ -27,7 +27,7 @@ function DeliveryAddress({ address, selectedAddress, setSelectedAddress, setEdit
                         {address.label} Address
                     </span>
 
-                    {selectedAddress == address._id && (
+                    {selectedAddress === address._id && (
                         <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-600">
                             SELECTED
                         </span>
@@ -60,12 +60,17 @@ function DeliveryAddress({ address, selectedAddress, setSelectedAddress, setEdit
 
             {/* Card Actions */}
             <div className="ml-7 mt-4 flex items-center justify-between border-t border-gray-200/80 pt-3">
-                <span className="rounded-md border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-600">
-                    {address.label}
-                </span>
+                <div className='flex gap-2'>
+                    <span className="rounded-md border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-600">
+                        {address.label}
+                    </span>
+                    {address.isDefault && (<span className="rounded-md border border-gray-200 bg-white px-3 py-1 text-xs font-medium text-gray-600">
+                        Default
+                    </span>)}
+                </div>
 
                 {
-                    selectedAddress == address._id && 
+                    selectedAddress === address._id && 
                     <div className="flex items-center gap-2">
                         <button
                             type="button"

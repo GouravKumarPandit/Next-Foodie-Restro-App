@@ -48,3 +48,7 @@ ProjectNotes.md
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# personal planning tracker
+food-project-plan.html
+food-project-plan-progress-*.json

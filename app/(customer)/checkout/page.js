@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
     ArrowLeft,
@@ -13,8 +12,7 @@ import {
     Truck,
     WalletCards,
     User,
-    Plus,
-    ImageIcon
+    Plus
 } from "lucide-react";
 import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
@@ -22,48 +20,45 @@ import CancelButton from "@/components/ui/CancelButton";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../../context/AuthContext";
 import { useCart } from "../../../context/CartContext";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ItemPlaceOrder from "../../../components/placeholder/ItemPlaceOrder";
 import { toast } from "react-toastify";
 import DeliveryAddress from "../../../components/order/DeliveryAddress";
 import AddressForm from "../../../components/order/AddressForm";
+import CartFoodRow from "../../../components/order/CartFoodRow";
+import { getUnitPrice } from "../../../lib/utils";
 
 const paymentOptions = [
     {
-        key: "cod",
+        key: "COD",
         value: "Cash on Delivery",
     },
-    {
-        key: "upi",
-        value: "UPI",
-    },
-    {
-        key: "card",
-        value: "Credit / Debit Card",
-    },
+    // UPI and Card come with online payments (Task 25). The API accepts only "COD" until then.
 ];
-
-const hasDiscount = (food) =>
-    Number(food?.discountPrice) > 0 &&
-    Number(food?.discountPrice) < Number(food?.price);
-
-const getUnitPrice = (food) => hasDiscount(food) ? Number(food.discountPrice) : Number(food?.price) || 0;
 
 export default function CheckoutPage() {
     const router = useRouter();
     const { user, authLoading } = useAuth();
-    const [userAddress, setUserAddress] = useState();
-    const { cart, cartLoading } = useCart();
+    const [placing, setPlacing] = useState(false)
+    // true after a successful order, so the "empty cart → /cart" effect doesn't redirect
+    const orderPlacedRef = useRef(false);
+    const [userAddress, setUserAddress] = useState([]);
+    const [addressLoading, setAddressLoading] = useState(true);
+    const { cart, cartLoading, resetCart } = useCart();
     const [itemsLoading, setItemsLoading] = useState(false);
     const [checkoutItems, setCheckoutItems] = useState([]);
     const [editDeliveryAddress, setEditDeliveryAddress] = useState(false);
     const [selectedAddress, setSelectedAddress] = useState(null);
     const [editAddressData, setEditAddressData] = useState({});
+    const [addAddress, setAddAddress] = useState(false);
 
-    const [discount, setDiscount] = useState(0);
-    const [deliveryFee, setDeliveryFee] = useState(0);
-    const [tax, setTax] = useState(0);
+    // Only the item total for now. Discount, delivery fee and tax come with the preview API (Task 8).
     const [subtotal, setSubTotal] = useState(0);
+
+    const [deliveryNote, setDeliveryNote] = useState("");
+    const [paymentMethod, setPaymentMethod] = useState("COD");
+
+    const hasUnavailableItems = checkoutItems.some((item) => item.unavailable);
 
     const handleSetEditAddress = () => {
         setEditDeliveryAddress(true);
@@ -71,78 +66,153 @@ export default function CheckoutPage() {
         setEditAddressData(editAddress);
     }
 
-    useEffect(() => {
-        if (authLoading) return;
+    const handleAddNewAddress = () => {
+        setEditAddressData({});
+        setAddAddress(true);
+        setEditDeliveryAddress(true);
+    }
 
-        const getUserAddress = async () => {
-            const response = await fetch(`api/customer/address`);
+    // Used by both Save and Cancel, so the form state is always reset in one place
+    const closeAddressForm = () => {
+        setAddAddress(false);
+        setEditAddressData({});
+        setEditDeliveryAddress(false);
+    }
+
+    const handlePlaceOrder = async (event) => {
+        event.preventDefault();
+        if(placing) return;
+
+        if (!selectedAddress) {
+            toast.error("Please select address!");
+            return;
+        }
+
+        try {
+            setPlacing(true);
+
+            const placeOrder = {
+                addressId: selectedAddress,
+                deliveryNote,
+                paymentMethod
+            }
+
+            const response = await fetch('/api/orders', {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(placeOrder)
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                // Show the first validation message (e.g. delivery note too long) if there is one
+                toast.error(result.errors?.[0]?.message || result.message);
+                return;
+            }
+
+            if (result.success) {
+                orderPlacedRef.current = true; // set BEFORE resetCart empties the cart
+                resetCart(); // the server already emptied the cart in the DB, so only clear it locally
+                toast.success(result.message);
+                // TODO: go to the order success page /orders/[id] when it exists (Tasks 10 & 12)
+                router.push("/");
+            }
+        } catch (error) {
+            console.log("Place Order Error >> ", error);
+            toast.error("Something went wrong. Please try again.");
+        } finally{
+            setPlacing(false);
+        }
+    }
+
+    const getUserAddress = async () => {
+        try {
+            const response = await fetch("/api/customer/address");
             const result = await response.json();
 
             if (!response.ok || !result.success || !result.data) {
                 toast.error(result?.message || "Failed to get address!");
-
                 return;
             }
 
-            setUserAddress(result?.data);
+            setUserAddress(result.data);
 
             const defaultAddress = result.data.find(address => address.isDefault);
 
+            // Keep the user's current choice; pick the default only when nothing is selected yet
             setSelectedAddress(
-                defaultAddress?._id || result.data[0]?._id || null
+                prev => prev ?? defaultAddress?._id ?? result.data[0]?._id ?? null
             );
+        } catch (error) {
+            console.log("Get Address Error >> ", error);
+            toast.error("Failed to get address!");
+        } finally {
+            setAddressLoading(false);
         }
-
-        getUserAddress();
-    }, [authLoading, editDeliveryAddress])
+    }
 
     useEffect(() => {
-        if (cartLoading) return;
+        if (authLoading) return;
+
+        getUserAddress();
+    }, [authLoading])
+
+    useEffect(() => {
+        if (cartLoading || orderPlacedRef.current) return;
 
         if (!cart.length) {
-            checkoutItems([]);
+            router.push("/cart");
             return;
         }
 
         const loadCartFoods = async () => {
-            let totalPrice = 0;
             setItemsLoading(true);
-            const foodData = await Promise.all(
-                cart.length && cart.map(async (item) => {
-                    const response = await fetch(`/api/foods/${item.food_id}`);
-                    const result = await response.json();
 
-                    if (!response.ok || !result.success || !result.data) {
+            try {
+                const foodData = await Promise.all(
+                    cart.map(async (item) => {
+                        const response = await fetch(`/api/foods/${item.food_id}`);
+                        const result = await response.json();
+    
+                        if (!response.ok || !result.success || !result.data) {
+                            return {
+                                _id: item.food_id,
+                                food_id: item.food_id,
+                                name: "This item is no longer available",
+                                quantity: item.quantity,
+                                unavailable: true,
+                            };
+                        }
+    
                         return {
-                            _id: item.food_id,
+                            ...result.data,
                             food_id: item.food_id,
-                            name: "This item is no longer available",
                             quantity: item.quantity,
-                            unavailable: true,
+                            unavailable: result.data.isActive === false || result.data.isAvailable === false,
                         };
-                    }
-
-                    return {
-                        ...result.data,
-                        food_id: item.food_id,
-                        quantity: item.quantity,
-                        unavailable: result.data.isActive === false || result.data.isAvailable === false,
-                    };
-                })
-            );
-
-            totalPrice = foodData.reduce((sum, food) => {
-                if (food.unavailable) return 0;
-                return sum + getUnitPrice(food) * food.quantity;
-            }, 0)
-
-            setCheckoutItems(foodData);
-            setSubTotal(totalPrice - discount + deliveryFee + tax);
-            setItemsLoading(false);
+                    })
+                );
+    
+                const totalPrice = foodData.reduce((sum, food) => {
+                    if (food.unavailable) return sum;
+                    return sum + getUnitPrice(food) * food.quantity;
+                }, 0);
+    
+                setCheckoutItems(foodData);
+                setSubTotal(totalPrice);
+            } catch (error) {
+                console.log("Load Checkout Items Error >> ", error);
+                toast.error("Failed to load your order items!");
+            } finally {
+                setItemsLoading(false);
+            }
         }
 
         loadCartFoods();
-    }, [cart, cartLoading]);
+    }, [cart, cartLoading, router]);
 
     return (
         <main className="min-h-screen bg-gray-50">
@@ -207,97 +277,115 @@ export default function CheckoutPage() {
 
                             {/* Address Details */}
                             {
-                                    <div className="mt-3 space-y-2">
-                                        {user ? (
-                                            <>
-                                                <div className="space-y-3">
-                                                    {/* User Details */}
-                                                    <div className="space-y-2">
-                                                        <div className="flex items-center gap-2">
-                                                            <User size={18} className="text-gray-500" />
-                                                            <span className="text-sm font-semibold text-gray-900">
-                                                                {[user.first_name, user.last_name].filter(Boolean).join(" ")}
-                                                            </span>
-                                                        </div>
-
-                                                        {user.phone && (
-                                                            <div className="flex items-center gap-2">
-                                                                <Phone size={14} className="text-gray-400" />
-                                                                <span className="text-sm text-gray-600">
-                                                                    {[user.dialcode && `+${user.dialcode}`, user.phone]
-                                                                        .filter(Boolean).join(" - ")}
-                                                                </span>
-                                                            </div>
-                                                        )}
+                                <div className="mt-3 space-y-2">
+                                    {user ? (
+                                        <>
+                                            <div className="space-y-3">
+                                                {/* User Details */}
+                                                <div className="space-y-2">
+                                                    <div className="flex items-center gap-2">
+                                                        <User size={18} className="text-gray-500" />
+                                                        <span className="text-sm font-semibold text-gray-900">
+                                                            {[user.first_name, user.last_name].filter(Boolean).join(" ")}
+                                                        </span>
                                                     </div>
 
-                                                    {
-                                                        editDeliveryAddress ?
-                                                            <div className="space-y-5 pt-5">
-                                                                <AddressForm editAddressData={editAddressData} setEditDeliveryAddress={setEditDeliveryAddress} />
+                                                    {user.phone && (
+                                                        <div className="flex items-center gap-2">
+                                                            <Phone size={14} className="text-gray-400" />
+                                                            <span className="text-sm text-gray-600">
+                                                                {[user.dialcode && `+${user.dialcode}`, user.phone]
+                                                                    .filter(Boolean).join(" - ")}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                {
+                                                    editDeliveryAddress ?
+                                                        <div className="space-y-5 pt-5">
+                                                            <AddressForm 
+                                                                editAddressData={editAddressData} 
+                                                                addAddress={addAddress}
+
+                                                                onSaved={(savedAddress) => {
+                                                                    getUserAddress();                     // reload the list
+                                                                    setSelectedAddress(savedAddress._id); // select the address just added or edited
+                                                                    closeAddressForm();
+                                                                }}
+                                                                onCancel={closeAddressForm}
+                                                            />
+                                                        </div>
+                                                    :
+                                                        addressLoading ?
+                                                        (
+                                                            <div className="animate-pulse space-y-3">
+                                                                <div className="h-24 w-full rounded-xl bg-gray-200" />
+                                                                <div className="h-24 w-full rounded-xl bg-gray-200" />
                                                             </div>
+                                                        )
                                                         :
-                                                            userAddress?.length > 0 ? 
-                                                            (
-                                                                <div className="space-y-3">
-                                                                    {userAddress.map((address) => {
+                                                        userAddress.length > 0 ? 
+                                                        (
+                                                            <div className="space-y-3">
+                                                                {userAddress.map((address) => {
 
-                                                                        return <DeliveryAddress 
-                                                                                    key={address._id} 
-                                                                                    address={address} 
-                                                                                    selectedAddress={selectedAddress}
-                                                                                    setSelectedAddress={setSelectedAddress}
-                                                                                    setEditDeliveryAddress={handleSetEditAddress}
-                                                                                />
-                                                                    })}
+                                                                    return <DeliveryAddress 
+                                                                                key={address._id} 
+                                                                                address={address} 
+                                                                                selectedAddress={selectedAddress}
+                                                                                setSelectedAddress={setSelectedAddress}
+                                                                                setEditDeliveryAddress={handleSetEditAddress}
+                                                                            />
+                                                                })}
 
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={setEditDeliveryAddress}
-                                                                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-orange-300 bg-orange-50/50 px-4 py-3 text-sm font-semibold text-orange-600 transition hover:border-orange-500 hover:bg-orange-50"
-                                                                    >
-                                                                        <Plus size={18} />
-                                                                        Add New Address
-                                                                    </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={handleAddNewAddress}
+                                                                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-orange-300 bg-orange-50/50 px-4 py-3 text-sm font-semibold text-orange-600 transition hover:border-orange-500 hover:bg-orange-50"
+                                                                >
+                                                                    <Plus size={18} />
+                                                                    Add New Address
+                                                                </button>
+                                                            </div>
+                                                        )
+                                                        :
+                                                        (
+                                                            <div className="rounded-xl border border-dashed border-gray-300 bg-white px-4 py-8 text-center">
+                                                                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50">
+                                                                    <MapPin size={26} className="text-orange-500" />
                                                                 </div>
-                                                            )
-                                                            :
-                                                            (
-                                                                <div className="rounded-xl border border-dashed border-gray-300 bg-white px-4 py-8 text-center">
-                                                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-50">
-                                                                        <MapPin size={26} className="text-orange-500" />
-                                                                    </div>
 
-                                                                    <h3 className="mt-4 text-base font-semibold text-gray-900">
-                                                                        No delivery address found
-                                                                    </h3>
+                                                                <h3 className="mt-4 text-base font-semibold text-gray-900">
+                                                                    No delivery address found
+                                                                </h3>
 
-                                                                    <p className="mx-auto mt-1 max-w-sm text-sm text-gray-500">
-                                                                        You haven't added any delivery address yet.
-                                                                        Add an address to continue with your order.
-                                                                    </p>
+                                                                <p className="mx-auto mt-1 max-w-sm text-sm text-gray-500">
+                                                                    You haven&apos;t added any delivery address yet.
+                                                                    Add an address to continue with your order.
+                                                                </p>
 
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={setEditDeliveryAddress}
-                                                                        className="mt-5 cursor-pointer inline-flex items-center gap-2 rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600"
-                                                                    >
-                                                                        <Plus size={17} /> Add New Address
-                                                                    </button>
-                                                                </div> 
-                                                            )                                               
-                                                    }
-                                                </div> 
-                                            </>
-                                        ) : (
-                                            <div className="animate-pulse space-y-3">
-                                                <div className="h-4 w-40 rounded bg-gray-200" />
-                                                <div className="h-4 w-32 rounded bg-gray-200" />
-                                                <div className="h-3 w-full rounded bg-gray-200" />
-                                                <div className="h-3 w-3/4 rounded bg-gray-200" />
-                                            </div>
-                                        )}
-                                    </div>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={handleAddNewAddress}
+                                                                    className="mt-5 cursor-pointer inline-flex items-center gap-2 rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-600"
+                                                                >
+                                                                    <Plus size={17} /> Add New Address
+                                                                </button>
+                                                            </div> 
+                                                        )                                               
+                                                }
+                                            </div> 
+                                        </>
+                                    ) : (
+                                        <div className="animate-pulse space-y-3">
+                                            <div className="h-4 w-40 rounded bg-gray-200" />
+                                            <div className="h-4 w-32 rounded bg-gray-200" />
+                                            <div className="h-3 w-full rounded bg-gray-200" />
+                                            <div className="h-3 w-3/4 rounded bg-gray-200" />
+                                        </div>
+                                    )}
+                                </div>
                             }
                         </div>
 
@@ -329,6 +417,9 @@ export default function CheckoutPage() {
 
                                 <textarea
                                     rows={4}
+                                    maxLength={250}
+                                    value={deliveryNote}
+                                    onChange={(e) => setDeliveryNote(e.target.value)}
                                     placeholder="Example: Please call me when you arrive..."
                                     className="w-full resize-none rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10"
                                 />
@@ -363,6 +454,8 @@ export default function CheckoutPage() {
                                 <Select
                                     label="Payment Method"
                                     options={paymentOptions}
+                                    value={paymentMethod}
+                                    onChange={(e) => setPaymentMethod(e.target.value)}
                                     placeholder="Choose payment method"
                                 />
 
@@ -420,46 +513,9 @@ export default function CheckoutPage() {
                                 {
                                     (cartLoading || itemsLoading) ?
                                         <ItemPlaceOrder />
-                                        :
+                                    :
                                         checkoutItems.map((item) => (
-                                            <div key={item._id} className="flex gap-3 p-4">
-                                                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                                                    {item.image?.trim() ? (
-                                                        <Image
-                                                            src={item.image}
-                                                            alt="Food image"
-                                                            fill
-                                                            className="object-cover"
-                                                        />
-                                                    ) : (
-                                                        <div className="flex h-full w-full items-center justify-center bg-gray-100">
-                                                            <ImageIcon className="text-gray-400" size={24} />
-                                                        </div>
-                                                    )}
-                                                </div>
-
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex items-start justify-between gap-2">
-                                                        <p className="line-clamp-2 text-sm font-medium text-gray-900">
-                                                            {item.name}
-                                                        </p>
-
-                                                        <p className="shrink-0 text-sm font-semibold text-gray-900">
-                                                            ₹ {item.discountPrice * item.quantity}
-                                                        </p>
-                                                    </div>
-
-                                                    <div className="mt-1 flex items-center justify-between">
-                                                        <p className="text-xs text-gray-500">
-                                                            Qty: {item.quantity}
-                                                        </p>
-
-                                                        <p className="text-xs text-gray-400">
-                                                            ₹{item.discountPrice} each
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                            <CartFoodRow key={item._id} item={item} />
                                         ))
                                 }
                             </div>
@@ -481,35 +537,7 @@ export default function CheckoutPage() {
                                         </span>
                                     </div>
 
-                                    <div className="flex items-center justify-between text-sm">
-                                        <span className="text-gray-500">
-                                            Discount
-                                        </span>
-
-                                        <span className="font-medium text-green-600">
-                                            -₹{discount}
-                                        </span>
-                                    </div>
-
-                                    <div className="flex items-center justify-between text-sm">
-                                        <span className="text-gray-500">
-                                            Delivery Fee
-                                        </span>
-
-                                        <span className="font-medium text-gray-900">
-                                            ₹{deliveryFee}
-                                        </span>
-                                    </div>
-
-                                    <div className="flex items-center justify-between text-sm">
-                                        <span className="text-gray-500">
-                                            Tax
-                                        </span>
-
-                                        <span className="font-medium text-gray-900">
-                                            ₹{tax}
-                                        </span>
-                                    </div>
+                                    {/* Discount, Delivery Fee and Tax rows come back with the preview API (Task 8) */}
 
                                     <div className="border-t border-dashed border-gray-200 pt-4">
                                         <div className="flex items-center justify-between">
@@ -518,9 +546,6 @@ export default function CheckoutPage() {
                                                     Total
                                                 </p>
 
-                                                <p className="mt-0.5 text-xs text-gray-500">
-                                                    Inclusive of taxes
-                                                </p>
                                             </div>
 
                                             <p className="text-2xl font-bold text-orange-600">
@@ -532,10 +557,24 @@ export default function CheckoutPage() {
 
                                 {/* Place Order */}
                                 <Button
+                                    disabled={placing || !selectedAddress || authLoading || itemsLoading || hasUnavailableItems}
                                     type="button"
                                     className="mt-5 w-full py-3"
-                                    label={`Place Order · ₹${subtotal}`}
+                                    onClick={handlePlaceOrder}
+                                    label={placing ? "Placing..." : `Place Order · ₹${subtotal}`}
                                 />
+
+                                {hasUnavailableItems && (
+                                    <p className="mt-2 text-center text-xs font-medium text-red-500">
+                                        Remove unavailable items from your cart to continue.
+                                    </p>
+                                )}
+
+                                {!addressLoading && !selectedAddress && (
+                                    <p className="mt-2 text-center text-xs font-medium text-red-500">
+                                        Add a delivery address to continue.
+                                    </p>
+                                )}
 
                                 <CancelButton
                                     href="/cart"

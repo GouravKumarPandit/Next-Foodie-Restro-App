@@ -367,8 +367,15 @@ export function CartProvider({ children }){
         }
     };
 
+    // Clears only the local cart (state + localStorage), without calling the API.
+    // Used after placing an order: the server already emptied the cart in the DB.
+    const resetCart = () => {
+        setCart([]);
+        localStorage.removeItem("cart");
+    };
+
     return(
-        <CartContext.Provider value={{ cart, cartLoading, addToCart, removeFromCart, updateQuantity, clearCart }}>
+        <CartContext.Provider value={{ cart, cartLoading, addToCart, removeFromCart, updateQuantity, clearCart, resetCart }}>
             {children}
         </CartContext.Provider>
     );
