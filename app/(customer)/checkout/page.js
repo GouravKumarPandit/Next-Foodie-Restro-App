@@ -23,9 +23,9 @@ import { useCart } from "../../../context/CartContext";
 import { useEffect, useRef, useState } from "react";
 import ItemPlaceOrder from "../../../components/placeholder/ItemPlaceOrder";
 import { toast } from "react-toastify";
-import DeliveryAddress from "../../../components/order/DeliveryAddress";
-import AddressForm from "../../../components/order/AddressForm";
-import CartFoodRow from "../../../components/order/CartFoodRow";
+import DeliveryAddress from "../../../components/checkout/DeliveryAddress";
+import AddressForm from "../../../components/checkout/AddressForm";
+import CartFoodRow from "../../../components/checkout/CartFoodRow";
 import { getUnitPrice } from "../../../lib/utils";
 
 const paymentOptions = [

@@ -70,6 +70,16 @@ const statusHistorySchema = new mongoose.Schema(
             trim: true,
             maxlength: 200,
         },
+        by: {
+            role: {
+                type: String,
+                enum: ["customer", "admin", "staff"],
+            },
+            userId: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "User",
+            },
+        },
     },
     { _id: false }
 );
@@ -217,11 +227,22 @@ const orderSchema = new mongoose.Schema(
         cancelReason: {
             type: String,
             trim: true,
+            maxlength: 100,
+        },
+        cancelReasonNote: {
+            type: String,
+            trim: true,
             maxlength: 250,
         },
         cancelledBy: {
-            type: String,
-            enum: ["customer", "admin"],
+            role: {
+                type: String,
+                enum: ["customer", "admin", "staff"],
+            },
+            userId: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "User",
+            },
         },
         subtotal: {
             type: Number,
@@ -252,7 +273,8 @@ const orderSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-orderSchema.index({ user_id: 1, createdAt: -1 });
+orderSchema.index({ user_id: 1, createdAt: -1 });             // My Orders, "All" tab
+orderSchema.index({ user_id: 1, status: 1, createdAt: -1 });  // My Orders, filtered tabs + live order
 orderSchema.index({ status: 1, createdAt: -1 });
 
 orderSchema.pre("validate", async function () {

@@ -5,6 +5,7 @@ import { AppError } from "../lib/errors";
 import { getUnitPrice } from "../lib/utils";
 import "../models/Food"; // registers the Food model so .populate("food_id") works
 import { findUserAddress } from "./address.service";
+import { ACTIVE_STATUSES, CANCELLABLE_STATUSES, isActiveOrder } from "../lib/orderStatus";
 
 export const getAllOrders = async () => {
     // For Admin and Staff
@@ -15,12 +16,70 @@ export const getAllOrders = async () => {
     return allOrders;
 }
 
-export const getCustomerOrders = async (userId) => {
+// Tab key (already validated by orderListQuerySchema) -> MongoDB status filter. "all" has no filter.
+const STATUS_FILTERS = {
+    active: { $in: ACTIVE_STATUSES },
+    delivered: "Delivered",
+    cancelled: "Cancelled",
+};
+
+// Escapes regex special characters, so user input is matched as plain text.
+// Without it, a search like "(a+)+$" is run as a pattern and can hang the DB (ReDoS).
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export const getCustomerOrders = async (userId, { status, search }) => {
     await connectDB();
 
-    const customerOrders = await Order.find({ user_id: userId }).lean();
+    // List query: changes with the tab and the search box.
+    const query = { user_id: userId };
+    if (STATUS_FILTERS[status]) {
+        query.status = STATUS_FILTERS[status];
+    }
+    if (search) {
+        query.orderNumber = { $regex: escapeRegex(search), $options: "i" };
+    }
 
-    return customerOrders;
+    // The counts, total spent and live order describe ALL of the user's orders,
+    // so they don't change when the user switches tab or searches.
+    const [customerOrders, statusGroups, liveOrder] = await Promise.all([
+        Order.find(query).sort({ createdAt: -1 }).lean(),
+        Order.aggregate([
+            // aggregate doesn't cast types: userId must be an ObjectId (user._id already is).
+            { $match: { user_id: userId } },
+            {
+                $group: {
+                    _id: "$status",
+                    count: { $sum: 1 },
+                    spent: { $sum: "$total" },
+                },
+            },
+        ]),
+        Order.findOne({ user_id: userId, status: { $in: ACTIVE_STATUSES } })
+            .sort({ createdAt: -1 })
+            .lean(),
+    ]);
+
+    const allStatusCount = { all: 0, active: 0, delivered: 0, cancelled: 0 };
+    let totalSpent = 0;
+
+    statusGroups.forEach((group) => {
+        allStatusCount.all += group.count;
+        if (isActiveOrder(group._id)) {
+            allStatusCount.active += group.count;
+        } else if (group._id === "Delivered") {
+            allStatusCount.delivered += group.count;
+            totalSpent = group.spent;
+        } else if (group._id === "Cancelled") {
+            allStatusCount.cancelled += group.count;
+        }
+    });
+
+    return {
+        customerOrders,
+        allStatusCount,
+        totalSpent,
+        liveOrder,
+    };
 }
 
 export const placeOrder = async (user, body) => {
@@ -80,7 +139,11 @@ export const placeOrder = async (user, body) => {
         status: "Pending",
         at: Date.now(),
         note: "Order Placed!",
-    } 
+        by: {
+            role: "customer",
+            userId: user._id,
+        },
+    }
 
     const estimatedDeliveryTime = new Date(
         Date.now() + 30 * 60 * 1000
@@ -105,9 +168,56 @@ export const placeOrder = async (user, body) => {
     });
 
     // Clear Cart
-    // TODO: wrap Order.create + Cart.deleteMany in a transaction once the DB is a replica set
-    // (MongoDB Atlas). Without it, if deleteMany fails, the order exists but the cart stays full.
     await Cart.deleteMany({ user_id: user._id });
 
     return newOrder;
+}
+
+export const cancelOrder = async (user, body, id) => {
+    await connectDB();
+
+    const statusHistory = {
+        status: "Cancelled",
+        note: body.cancelReasonNote,
+        at: new Date(),
+        by: {
+            role: "customer",
+            userId: user._id
+        }
+    }
+
+    const order = await Order.findOneAndUpdate(
+        {
+            _id: id,
+            user_id: user._id,
+            status: {
+                $in: CANCELLABLE_STATUSES
+            }
+        },
+        {
+            $set: {
+                status: "Cancelled",
+                cancelledAt: new Date(),
+                cancelReason: body.cancelReason,
+                cancelReasonNote: body.cancelReasonNote,
+                cancelledBy: {
+                    role: "customer",
+                    userId: user._id
+                }
+            },
+            $push: {
+                statusHistory: statusHistory
+            }
+        },
+        {
+            returnDocument: "after",
+            runValidators: true
+        }
+    );
+
+    if (!order) {
+        throw new AppError(404, "Order not found or cannot be cancelled");
+    }
+
+    return order;
 }

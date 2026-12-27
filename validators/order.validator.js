@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CANCEL_REASON } from "../lib/orderStatus";
 
 const objectId = (label) =>
     z
@@ -26,4 +27,30 @@ const orderSchema = z.object({
     }),
 });
 
-export { orderSchema };
+// Query string of GET /api/orders. Unknown tab values are rejected (400)
+// instead of silently returning every order.
+const orderListQuerySchema = z.object({
+    status: z
+        .enum(["all", "active", "delivered", "cancelled"], {
+            error: "Invalid order status filter",
+        })
+        .default("all"),
+
+    search: z
+        .string()
+        .trim()
+        .max(20, "Search cannot exceed 20 characters")
+        .default(""),
+});
+
+const cancelOrderSchema = z.object({
+    cancelReason: z.enum(CANCEL_REASON.map((reason) => reason.key), { error: "Invalid cancel reason" }),
+    
+    cancelReasonNote: z
+        .string()
+        .trim()
+        .max(250, "Cancel reason cannot exceed 250 characters")
+        .optional(),
+});
+
+export { orderSchema, orderListQuerySchema, cancelOrderSchema };

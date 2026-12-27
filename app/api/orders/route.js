@@ -1,19 +1,27 @@
 import { asyncHandler } from "@/lib/asyncHandler";
 import { validate } from "@/lib/validate";
-import { orderSchema } from "@/validators/order.validator";
+import { orderSchema, orderListQuerySchema } from "@/validators/order.validator";
 import { placeOrder, getCustomerOrders } from "@/services/order.service";
 import { apiResponse } from "@/lib/apiResponse";
 import { requireAuth } from "@/lib/auth";
 
-export const GET = asyncHandler(async () => {
+export const GET = asyncHandler(async (request) => {
     const user = await requireAuth();
-    const customerOrders = await getCustomerOrders(user._id);
+
+    const { searchParams } = new URL(request.url);
+    // get() returns null for a missing param; undefined lets Zod apply its default.
+    const filters = validate(orderListQuerySchema, {
+        status: searchParams.get("tabStatus") ?? undefined,
+        search: searchParams.get("search") ?? undefined,
+    });
+
+    const data = await getCustomerOrders(user._id, filters);
 
     return apiResponse(
-        customerOrders.length === 0
+        data.customerOrders.length === 0
             ? "No orders found!!"
             : "Order fetched successfully!",
-        customerOrders,
+        data,
         200
     );
 });
