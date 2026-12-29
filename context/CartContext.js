@@ -374,8 +374,12 @@ export function CartProvider({ children }){
         localStorage.removeItem("cart");
     };
 
+    const syncCart = (syncData) => {
+        setCart(syncData);
+    }
+
     return(
-        <CartContext.Provider value={{ cart, cartLoading, addToCart, removeFromCart, updateQuantity, clearCart, resetCart }}>
+        <CartContext.Provider value={{ cart, cartLoading, addToCart, removeFromCart, updateQuantity, clearCart, resetCart, syncCart }}>
             {children}
         </CartContext.Provider>
     );

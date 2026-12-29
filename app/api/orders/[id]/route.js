@@ -20,4 +20,5 @@ export const PUT = asyncHandler(async (request, { params }) => {
     const cancel = await cancelOrder(user, data, id);
 
     return apiResponse("Order cancelled successfully!", cancel, 200);
-})
+});
+

@@ -3,9 +3,10 @@ import Cart from "../models/Cart";
 import Order from "../models/Order";
 import { AppError } from "../lib/errors";
 import { getUnitPrice } from "../lib/utils";
-import "../models/Food"; // registers the Food model so .populate("food_id") works
 import { findUserAddress } from "./address.service";
 import { ACTIVE_STATUSES, CANCELLABLE_STATUSES, isActiveOrder } from "../lib/orderStatus";
+import Food from "../models/Food";
+import { mergeItemsIntoCart } from "./cart.service";
 
 export const getAllOrders = async () => {
     // For Admin and Staff
@@ -220,4 +221,54 @@ export const cancelOrder = async (user, body, id) => {
     }
 
     return order;
+}
+
+export const reorderItems = async (user, orderId) => {
+    await connectDB();
+
+    const order = await Order.findOne({ _id: orderId, user_id: user._id }).lean();
+
+    if(!order)  {
+        throw new AppError(404, "Order not found!");
+    }
+
+    if(isActiveOrder(order.status)) {
+        throw new AppError(409, "This order is still in progress!");
+    }
+
+    const foodIds = order.items.map((item) => item.food_id);
+    const foodItems = await Food.find({ 
+        _id: { $in: foodIds },
+        isActive: true, 
+        isAvailable: true
+    }).select("_id").lean();
+
+    if(!foodItems.length) {
+        throw new AppError(409, "Sorry! None of the items from your previous order are currently available. Explore our menu to find something else.!");
+    }
+
+    const availableFood = new Set(foodItems.map((item) => item._id.toString()));
+    const unavailableItems = [];
+    const cartItems = [];
+
+    order.items.forEach((item) => {
+        if(availableFood.has(item.food_id.toString())) {
+            const items = {
+                food_id: item.food_id,
+                quantity: item.quantity
+            }
+    
+            cartItems.push(items);
+        } else{
+            unavailableItems.push({ name: item.name })
+        }
+    });
+
+    const mergedCart = await mergeItemsIntoCart(cartItems, user._id);
+
+    return {
+        cart: mergedCart,
+        unavailableItems: unavailableItems,
+        addedCount: cartItems.length
+    };
 }

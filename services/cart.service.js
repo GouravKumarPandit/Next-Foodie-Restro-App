@@ -122,11 +122,11 @@ export const clearCartItems = async (userId) => {
     return deletedCartItems;
 };
 
-export const mergeLoginGuestCartItems = async (guestCart, userId) => {
+export const mergeItemsIntoCart = async (guestCart, userId) => {
     await connectDB();
 
     if (!Array.isArray(guestCart)) {
-        throw new AppError(400, "Guest cart must be an array");
+        throw new AppError(400, "Items must be an array!");
     }
 
     const guestItems = guestCart.filter((item) => item?.food_id);

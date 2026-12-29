@@ -27,6 +27,9 @@ import {
 } from "../../lib/orderStatus";
 import { formatDateTime, formatPrice, formatTime } from "../../lib/utils";
 import CancelOrderModal from "./CancelOrderModal";
+import { toast } from "react-toastify";
+import { useRouter } from "next/navigation";
+import { useCart } from "../../context/CartContext";
 
 function VegMark({ isVeg }) {
     return (
@@ -67,14 +70,47 @@ function BillRow({ label, value, className = "text-gray-900" }) {
 // subtotal / discount / deliveryFee / tax / total, paymentMethod, paymentStatus,
 // deliveryAddress{}, deliveryNote, estimatedDeliveryAt, statusHistory[], cancelledAt / cancelReason / cancelledBy.
 function OrderCard({ order, defaultOpen = false, cancelOrder }) {
+    const router = useRouter();
     const [open, setOpen] = useState(defaultOpen);
     const [cancelModal, setCancelModal] = useState(false);
+    const { syncCart } = useCart();
+    const [isReOrderClick, setIsReOrderClick] = useState(false);
 
     const active = isActiveOrder(order.status);
     const canCancel = CANCELLABLE_STATUSES.includes(order.status);
     const deliveredAt = getStatusTime(order, "Delivered");
     const address = order.deliveryAddress || {};
     const itemSummary = order.items.map((item) => `${item.name} × ${item.quantity}`).join(", ");
+
+    const handleReorder = async (orderId) => {
+        setIsReOrderClick(true);
+        try {
+            const response = await fetch(`/api/orders/${orderId}/reorder`, { method: "POST" });
+            const result = await response.json();
+
+            if (!response.ok) {
+                toast.error(result.errors?.[0]?.message || result.message);
+
+                return;
+            }
+
+            if (result.success) {
+                const { cart, unavailableItems, addedCount  } = result.data;
+                syncCart(cart);
+                toast.success(`${addedCount} ${addedCount === 1 ? "item" : "items"} added to your cart`);
+                if(unavailableItems.length){
+                    const names = unavailableItems.map((food) => food.name)
+                    toast.warning(`${names.join(", ")} ${names.length === 1 ? "is" : "are"} not available right now.`)
+                }
+                router.push("/cart");
+            }
+        } catch (error) {
+            console.log("Re-Order Error >> ", error);
+            toast.error("Something went wrong. Please try again.");
+        } finally{
+            setIsReOrderClick(false);
+        }
+    }
 
     return (
         <article
@@ -267,16 +303,18 @@ function OrderCard({ order, defaultOpen = false, cancelOrder }) {
                     {!active && (
                         <button
                             type="button"
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:border-orange-300 hover:text-orange-600"
+                            disabled={isReOrderClick}
+                            onClick={() => handleReorder(order._id)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:border-orange-300 hover:text-orange-600 disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                             <RotateCcw size={15} />
-                            Reorder
+                            {isReOrderClick ? "Adding..." : "Reorder"}
                         </button>
                     )}
 
                     <Link
                         href={`/orders/${order._id}`}
-                        className="inline-flex items-center rounded-lg bg-orange-500 px-3.5 py-2 text-sm font-medium text-white hover:bg-orange-600"
+                        className="inline-flex items-center rounded-lg bg-orange-500 px-3.5 py-2 text-sm font-medium text-white hover:bg-orange-600 "
                     >
                         {active ? "Track order" : "View order"}
                     </Link>
