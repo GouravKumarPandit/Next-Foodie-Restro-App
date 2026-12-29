@@ -28,6 +28,18 @@ const STATUS_FILTERS = {
 // Without it, a search like "(a+)+$" is run as a pattern and can hang the DB (ReDoS).
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+export const getCustomerOrderDetail = async (user, id) => {
+    await connectDB();
+
+    const order = await Order.findOne({ _id: id, user_id: user._id }).lean();
+
+    if(!order){
+        throw new AppError(404, "Order not found!");
+    }
+
+    return order; 
+}
+
 export const getCustomerOrders = async (userId, { status, search }) => {
     await connectDB();
 

@@ -7,7 +7,6 @@ import {
     Clock3,
     CreditCard,
     History,
-    ImageIcon,
     MapPin,
     MessageSquareText,
     Phone,
@@ -27,90 +26,20 @@ import {
 } from "../../lib/orderStatus";
 import { formatDateTime, formatPrice, formatTime } from "../../lib/utils";
 import CancelOrderModal from "./CancelOrderModal";
-import { toast } from "react-toastify";
-import { useRouter } from "next/navigation";
-import { useCart } from "../../context/CartContext";
+import { BillRow, FoodThumb, VegMark } from "./OrderParts";
+import { useReorder } from "../../hooks/useReorder";
 
-function VegMark({ isVeg }) {
-    return (
-        <span
-            title={isVeg ? "Veg" : "Non-veg"}
-            className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border ${isVeg ? "border-green-600" : "border-red-600"}`}
-        >
-            <span className={`h-1.5 w-1.5 rounded-full ${isVeg ? "bg-green-600" : "bg-red-600"}`} />
-        </span>
-    );
-}
-
-function FoodThumb({ item, className = "h-12 w-12" }) {
-    return (
-        <div className={`shrink-0 overflow-hidden rounded-lg border-2 border-white bg-gray-100 ${className}`}>
-            {item.image?.trim() ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-            ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                    <ImageIcon size={18} className="text-gray-400" />
-                </div>
-            )}
-        </div>
-    );
-}
-
-function BillRow({ label, value, className = "text-gray-900" }) {
-    return (
-        <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-500">{label}</span>
-            <span className={`font-medium ${className}`}>{value}</span>
-        </div>
-    );
-}
-
-// Uses every field of an order: orderNumber, createdAt, status, items[], itemCount,
-// subtotal / discount / deliveryFee / tax / total, paymentMethod, paymentStatus,
-// deliveryAddress{}, deliveryNote, estimatedDeliveryAt, statusHistory[], cancelledAt / cancelReason / cancelledBy.
 function OrderCard({ order, defaultOpen = false, cancelOrder }) {
-    const router = useRouter();
     const [open, setOpen] = useState(defaultOpen);
     const [cancelModal, setCancelModal] = useState(false);
-    const { syncCart } = useCart();
-    const [isReOrderClick, setIsReOrderClick] = useState(false);
+    
+    const { reorder, isReordering } = useReorder();
 
     const active = isActiveOrder(order.status);
     const canCancel = CANCELLABLE_STATUSES.includes(order.status);
     const deliveredAt = getStatusTime(order, "Delivered");
     const address = order.deliveryAddress || {};
     const itemSummary = order.items.map((item) => `${item.name} × ${item.quantity}`).join(", ");
-
-    const handleReorder = async (orderId) => {
-        setIsReOrderClick(true);
-        try {
-            const response = await fetch(`/api/orders/${orderId}/reorder`, { method: "POST" });
-            const result = await response.json();
-
-            if (!response.ok) {
-                toast.error(result.errors?.[0]?.message || result.message);
-
-                return;
-            }
-
-            if (result.success) {
-                const { cart, unavailableItems, addedCount  } = result.data;
-                syncCart(cart);
-                toast.success(`${addedCount} ${addedCount === 1 ? "item" : "items"} added to your cart`);
-                if(unavailableItems.length){
-                    const names = unavailableItems.map((food) => food.name)
-                    toast.warning(`${names.join(", ")} ${names.length === 1 ? "is" : "are"} not available right now.`)
-                }
-                router.push("/cart");
-            }
-        } catch (error) {
-            console.log("Re-Order Error >> ", error);
-            toast.error("Something went wrong. Please try again.");
-        } finally{
-            setIsReOrderClick(false);
-        }
-    }
 
     return (
         <article
@@ -303,12 +232,12 @@ function OrderCard({ order, defaultOpen = false, cancelOrder }) {
                     {!active && (
                         <button
                             type="button"
-                            disabled={isReOrderClick}
-                            onClick={() => handleReorder(order._id)}
+                            disabled={isReordering}
+                            onClick={() => reorder(order._id)}
                             className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:border-orange-300 hover:text-orange-600 disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                             <RotateCcw size={15} />
-                            {isReOrderClick ? "Adding..." : "Reorder"}
+                            {isReordering ? "Adding..." : "Reorder"}
                         </button>
                     )}
 

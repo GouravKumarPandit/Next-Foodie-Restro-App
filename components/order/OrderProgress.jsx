@@ -2,6 +2,7 @@ import { Check, XCircle } from "lucide-react";
 import { ORDER_STEPS, STATUS_META, getStatusTime } from "../../lib/orderStatus";
 import { formatTime, formatDateTime } from "../../lib/utils";
 import { StatusIcon } from "./OrderStatusBadge";
+import { getCancelledByRole } from "./OrderParts";
 
 // Horizontal stepper: Pending → Confirmed → Preparing → Out for delivery → Delivered.
 // Steps up to the current status are "done", the current one is highlighted, the rest are upcoming.
@@ -13,7 +14,7 @@ function OrderProgress({ order, compact = false }) {
                 <XCircle size={18} className="mt-0.5 shrink-0 text-red-500" />
                 <div className="text-sm">
                     <p className="font-semibold text-red-700">
-                        Cancelled {order.cancelledBy === "customer" ? "by you" : "by the restaurant"}
+                        Cancelled {getCancelledByRole(order.cancelledBy) === "customer" ? "by you" : "by the restaurant"}
                         {order.cancelledAt && (
                             <span className="font-normal text-red-600"> · {formatDateTime(order.cancelledAt)}</span>
                         )}
